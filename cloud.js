@@ -15,9 +15,28 @@
     { id: 'ev_badminton_women', name: '羽毛球女子', capacity: 16, active: true }
   ];
 
+  /* 预置抽签记录：按之前截图中的队伍顺序还原（签号从上到下 1-16） */
+  const PRESET_TEAMS = {
+    ev_basketball_men: ['八桂青年','亚洲勇士','朝气队','草飞','横不愣梗','野马队','出汗队','壮马队','草根队','磐石队','川渝暴龙队','广西狼兵','针锋相对','雄峰','BC队','门当户队'],
+    ev_tabletennis: ['崔尧','梁奕邦','黄献洲','黄海优','李云飞','韦维','陈家城','米昭仁','莫慎学','梁昌辉','谭礼政','李廖飞翔','陆泽番','黄智佳','韦宫宏','黄胜胜'],
+    ev_badminton_men: ['魔灵灵魂队','旅游团队','打不中队','你说的队','接不住就…','致远队','海底小纵队','呱呱奶娃队','莱狗混分队','南北战队','先抢联队','上海少妇队','搓不转队','左右乒乓','她说的队','什么队'],
+    ev_badminton_women: ['李心艳','唐菲','何美连','','钟文霜','陈颖','罗佳媛','黄韦珊','吴思炫','','陆柳杉','凌子夕','王冬兰','梁慧贞','邓荷','梁彬']
+  };
+  function makePresetRecords() {
+    const rows = [];
+    Object.keys(PRESET_TEAMS).forEach(function (evId) {
+      PRESET_TEAMS[evId].forEach(function (team, i) {
+        if (!team) return;
+        rows.push({ id: 'preset_' + evId + '_' + (i + 1), event_id: evId, draw_no: i + 1, team_name: team, user_id: 'preset', created_at: '' });
+      });
+    });
+    return rows;
+  }
+
   function read(key) {
     try {
       const raw = localStorage.getItem(key);
+      if (raw == null && key === RECORDS_KEY) return makePresetRecords();
       const data = JSON.parse(raw || '[]') || [];
       if (key === EVENTS_KEY && (!Array.isArray(data) || data.length === 0)) return DEFAULT_EVENTS.slice();
       return Array.isArray(data) ? data : [];
