@@ -5,9 +5,23 @@
   const EVENTS_KEY = 'carnival.draw.events.v1';
   const RECORDS_KEY = 'carnival.draw.records.v1';
 
+  /* 预置比赛项目：新设备打开时自动出现，和原云端版本一致 */
+  const DEFAULT_EVENTS = [
+    { id: 'ev_basketball_men', name: '篮球男子', capacity: 16, active: true },
+    { id: 'ev_basketball_women', name: '篮球女子', capacity: 8, active: true },
+    { id: 'ev_pickleball', name: '匹克球', capacity: 8, active: true },
+    { id: 'ev_tabletennis', name: '乒乓球', capacity: 16, active: true },
+    { id: 'ev_badminton_men', name: '羽毛球男子', capacity: 16, active: true },
+    { id: 'ev_badminton_women', name: '羽毛球女子', capacity: 16, active: true }
+  ];
+
   function read(key) {
-    try { return JSON.parse(localStorage.getItem(key) || '[]') || []; }
-    catch (e) { return []; }
+    try {
+      const raw = localStorage.getItem(key);
+      const data = JSON.parse(raw || '[]') || [];
+      if (key === EVENTS_KEY && (!Array.isArray(data) || data.length === 0)) return DEFAULT_EVENTS.slice();
+      return Array.isArray(data) ? data : [];
+    } catch (e) { return key === EVENTS_KEY ? DEFAULT_EVENTS.slice() : []; }
   }
   function write(key, value) {
     localStorage.setItem(key, JSON.stringify(value || []));
