@@ -34,6 +34,7 @@
       <p>请参赛队伍依次点击下方按钮。系统会按所选项目分配号码，号码不可重复。</p>
       <p class="result-tip" style="color:#c2410c;font-weight:700">注意：本页为本地抽签版，数据只保存在当前浏览器，换设备/清缓存后会丢失。多队现场抽签请用同一台设备依次操作。</p>
       <button class="btn primary big" id="openDraw" type="button" disabled>抽签</button>
+      <button class="btn big" id="openBracket" type="button" style="margin-top:10px;background:#fff;color:#0e7c7f;border:2px solid #0e7c7f">查看比拼图</button>
       <p class="stage-status" id="loadStatus">正在加载比赛项目…</p>
     </section>
 
@@ -142,6 +143,19 @@
         <div id="statusBracket" class="bracket-wrap"></div>
       </div>
     </div>
+  </div>
+</div>
+
+<div class="modal" id="bracketModal" hidden>
+  <div class="modal-card status-card" role="dialog" aria-modal="true" aria-labelledby="bracketModalTitle">
+    <div class="result-head">
+      <h3 id="bracketModalTitle">比拼图</h3>
+      <button class="btn ghost" id="closeBracket" type="button">关闭</button>
+    </div>
+    <label class="field-label" for="bracketEvent">选择项目</label>
+    <select id="bracketEvent" class="form-control"></select>
+    <p class="rule" id="publicBracketMeta"></p>
+    <div id="publicBracket" class="bracket-wrap"></div>
   </div>
 </div>
 
