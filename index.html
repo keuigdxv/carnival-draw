@@ -34,7 +34,7 @@
       <p>请参赛队伍依次点击下方按钮。系统会按所选项目分配号码，号码不可重复。</p>
       <p class="result-tip" style="color:#c2410c;font-weight:700">注意：本页为本地抽签版，数据只保存在当前浏览器，换设备/清缓存后会丢失。多队现场抽签请用同一台设备依次操作。</p>
       <button class="btn primary big" id="openDraw" type="button" disabled>抽签</button>
-      <button class="btn big" id="openBracket" type="button" style="margin-top:10px;background:#fff;color:#0e7c7f;border:2px solid #0e7c7f">查看比拼图</button>
+      <button class="btn big" id="openBracket" type="button" onclick="document.getElementById('bracketModal').hidden=false; if(typeof window.quickBracket==='function')window.quickBracket();" style="margin-top:10px;background:#fff;color:#0e7c7f;border:2px solid #0e7c7f">查看比拼图</button>
       <p class="stage-status" id="loadStatus">正在加载比赛项目…</p>
     </section>
 
@@ -165,5 +165,37 @@
 <script src="bracket.js?v=4"></script>
 <script src="draw-sync.js?v=4"></script>
 <script src="app.js?v=4"></script>
+<script>
+window.quickBracket = function () {
+  var box = document.getElementById('publicBracket');
+  var sel = document.getElementById('bracketEvent');
+  var meta = document.getElementById('publicBracketMeta');
+  if (!box || !sel || typeof DrawDB === 'undefined' || typeof Bracket === 'undefined') {
+    box.innerHTML = '<p class="rule">组件加载中，请稍后再点</p>';
+    return;
+  }
+  Promise.all([DrawDB.listEvents(), DrawDB.listRecords()]).then(function (res) {
+    var events = res[0], records = res[1];
+    if (!sel.options.length) {
+      sel.innerHTML = events.map(function (ev) {
+        return '<option value="' + ev.id + '">' + ev.name + '</option>';
+      }).join('');
+    }
+    function render() {
+      var ev = events.filter(function (e) { return e.id === sel.value; })[0];
+      if (!ev) { box.innerHTML = '<p class="rule">暂无项目</p>'; return; }
+      var map = (typeof DrawSync !== 'undefined' && DrawSync.mapEventName) ? DrawSync.mapEventName(ev.name) : null;
+      if (map) {
+        if (typeof DrawSync !== 'undefined' && DrawSync.sync) DrawSync.sync();
+        var html = Bracket.render({ id: map.sport, groups: [map.group] }, map.group);
+        if (html) { box.innerHTML = html; meta.textContent = ev.name + ' · 比拼图'; Bracket.center(box); return; }
+      }
+      box.innerHTML = '<p class="rule">该项目暂无比拼图数据</p>';
+    }
+    sel.onchange = render;
+    render();
+  }).catch(function (e) { box.innerHTML = '<p class="rule">加载失败：' + e.message + '</p>'; });
+};
+</script>
 </body>
 </html>
