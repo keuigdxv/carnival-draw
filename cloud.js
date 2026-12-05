@@ -37,11 +37,24 @@
   function read(key) {
     try {
       const raw = localStorage.getItem(key);
-      if (raw == null && key === RECORDS_KEY) return makePresetRecords();
       const data = JSON.parse(raw || '[]') || [];
       if (key === EVENTS_KEY && (!Array.isArray(data) || data.length === 0)) return DEFAULT_EVENTS.slice();
+      if (key === RECORDS_KEY) {
+        const rows = Array.isArray(data) ? data.slice() : [];
+        const presets = makePresetRecords();
+        /* 某项目一条记录都没有时，自动补上预置队伍（避免旧缓存导致空比拼图） */
+        Object.keys(PRESET_TEAMS).forEach(function (evId) {
+          const exists = rows.some(function (r) { return String(r.event_id) === String(evId); });
+          if (!exists) rows.push.apply(rows, presets.filter(function (r) { return r.event_id === evId; }));
+        });
+        return rows;
+      }
       return Array.isArray(data) ? data : [];
-    } catch (e) { return key === EVENTS_KEY ? DEFAULT_EVENTS.slice() : []; }
+    } catch (e) {
+      if (key === EVENTS_KEY) return DEFAULT_EVENTS.slice();
+      if (key === RECORDS_KEY) return makePresetRecords();
+      return [];
+    }
   }
   function write(key, value) {
     localStorage.setItem(key, JSON.stringify(value || []));
