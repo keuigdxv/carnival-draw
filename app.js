@@ -420,11 +420,16 @@
   let publicRecords = [];
   async function openPublicBracket() {
     $('bracketModal').hidden = false;
-    publicEvents = await DrawDB.listEvents();
-    publicRecords = await DrawDB.listRecords();
-    $('bracketEvent').innerHTML = publicEvents.map(ev =>
-      `<option value="${escapeHTML(ev.id)}">${escapeHTML(ev.name)}</option>`).join('');
-    await renderPublicBracket();
+    try {
+      publicEvents = await DrawDB.listEvents();
+      publicRecords = await DrawDB.listRecords();
+      $('bracketEvent').innerHTML = publicEvents.map(ev =>
+        `<option value="${escapeHTML(ev.id)}">${escapeHTML(ev.name)}</option>`).join('')
+        || '<option value="">暂无项目</option>';
+      await renderPublicBracket();
+    } catch (error) {
+      $('publicBracket').innerHTML = '<p class="rule">加载失败：' + escapeHTML(error && error.message || error) + '</p>';
+    }
   }
   function closePublicBracket() { $('bracketModal').hidden = true; }
   async function renderPublicBracket() {
