@@ -416,6 +416,28 @@
     window.scrollTo(0, 0);
   }
 
+  let publicEvents = [];
+  let publicRecords = [];
+  async function openPublicBracket() {
+    $('bracketModal').hidden = false;
+    publicEvents = await DrawDB.listEvents();
+    publicRecords = await DrawDB.listRecords();
+    $('bracketEvent').innerHTML = publicEvents.map(ev =>
+      `<option value="${escapeHTML(ev.id)}">${escapeHTML(ev.name)}</option>`).join('');
+    await renderPublicBracket();
+  }
+  function closePublicBracket() { $('bracketModal').hidden = true; }
+  async function renderPublicBracket() {
+    const ev = publicEvents.find(e => e.id === $('bracketEvent').value);
+    if (!ev) {
+      $('publicBracket').innerHTML = '<p class="rule">暂无项目</p>';
+      return;
+    }
+    const rows = publicRecords.filter(r => r.event_id === ev.id)
+      .sort((a, b) => Number(a.draw_no) - Number(b.draw_no));
+    await renderBracketInto(ev, rows, $('publicBracket'), $('publicBracketMeta'));
+  }
+
   function bind() {
     $('openDraw').addEventListener('click', openModal);
     $('closeModal').addEventListener('click', closeModal);
@@ -429,6 +451,12 @@
     $('refreshResult').addEventListener('click', () => window.location.reload());
     $('drawModal').addEventListener('click', e => {
       if (e.target === $('drawModal')) closeModal();
+    });
+    $('openBracket').addEventListener('click', openPublicBracket);
+    $('closeBracket').addEventListener('click', closePublicBracket);
+    $('bracketEvent').addEventListener('change', renderPublicBracket);
+    $('bracketModal').addEventListener('click', e => {
+      if (e.target === $('bracketModal')) closePublicBracket();
     });
     $('openStatus').addEventListener('click', openStatusModal);
     $('closeStatus').addEventListener('click', closeStatusModal);
