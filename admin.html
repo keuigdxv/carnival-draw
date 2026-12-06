@@ -78,6 +78,20 @@
       </div>
 
       <div class="draw-card">
+        <h2>赛事图片墙（管理员上传）</h2>
+        <p class="rule">图片以原图上传到云端，上传后所有人打开赛程页都能看到。支持多选与删除。</p>
+        <div class="action-row">
+          <input type="file" id="galleryFiles" accept="image/*" multiple style="display:none">
+          <button class="btn primary" id="galleryChoose" type="button">选择图片上传</button>
+          <button class="btn ghost" id="galleryRefresh" type="button">刷新列表</button>
+          <a class="btn ghost" href="upload.html" target="_blank" rel="noopener">打开独立上传页</a>
+          <button class="btn danger" id="galleryClear" type="button">清空全部图片</button>
+        </div>
+        <div id="galleryGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:12px"></div>
+        <p class="rule" id="galleryTip">正在读取图片…</p>
+      </div>
+
+      <div class="draw-card">
         <h2>抽签进度</h2>
         <div class="progress-list" id="progressList"></div>
       </div>
@@ -92,8 +106,10 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="cloud.js"></script>
-<script src="admin.js"></script>
+<script src="cloudbase.sdk.js?v=15"></script>
+<script src="gallery.js?v=15"></script>
+<script src="cloud.js?v=15"></script>
+<script src="admin.js?v=15"></script>
 <script>
 (function () {
   const $ = id => document.getElementById(id);
