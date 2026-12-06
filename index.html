@@ -161,10 +161,10 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="cloud.js?v=7"></script>
-<script src="bracket.js?v=7"></script>
-<script src="draw-sync.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="cloud.js?v=14"></script>
+<script src="bracket.js?v=14"></script>
+<script src="draw-sync.js?v=14"></script>
+<script src="app.js?v=14"></script>
 <script>
 window.quickBracket = function () {
   var box = document.getElementById('publicBracket');
@@ -181,12 +181,14 @@ window.quickBracket = function () {
         return '<option value="' + ev.id + '">' + ev.name + '</option>';
       }).join('');
     }
-    function render() {
+    async function render() {
       var ev = events.filter(function (e) { return e.id === sel.value; })[0];
       if (!ev) { box.innerHTML = '<p class="rule">暂无项目</p>'; return; }
       var map = (typeof DrawSync !== 'undefined' && DrawSync.mapEventName) ? DrawSync.mapEventName(ev.name) : null;
       if (map) {
-        if (typeof DrawSync !== 'undefined' && DrawSync.sync) DrawSync.sync();
+        if (typeof DrawSync !== 'undefined' && DrawSync.sync) {
+          try { await DrawSync.sync(); } catch (e) {}
+        }
         var html = Bracket.render({ id: map.sport, groups: [map.group] }, map.group);
         if (html) { box.innerHTML = html; meta.textContent = ev.name + ' · 比拼图'; Bracket.center(box); return; }
       }
