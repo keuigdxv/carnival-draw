@@ -26,7 +26,7 @@ p{font-size:14px;color:#64748b;line-height:1.7;margin:8px 0}
     if (t) GalleryDB.setToken(t);
     history.replaceState(null, '', location.pathname);
     msg.textContent = GalleryDB.hasToken() ? '设置完成，正在打开上传页…' : '未检测到 Token，正在打开上传页…';
-    setTimeout(function () { location.replace('upload3.html?v=20b'); }, 700);
+    setTimeout(function () { location.replace('upload4.html?v=21'); }, 700);
   } catch (e) {
     msg.textContent = '设置失败：' + (e && e.message ? e.message : JSON.stringify(e));
   }
