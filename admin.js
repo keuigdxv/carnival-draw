@@ -219,6 +219,7 @@
     const picked = Array.from(files || []).filter(f => f && f.size > 0);
     if (!picked.length) return;
     if (typeof GalleryDB === 'undefined') { showToast('图片组件未加载'); return; }
+    if (!GalleryDB.hasToken()) { showToast('请先保存 GitHub Token'); return; }
     showToast('正在上传原图…');
     try {
       const n = await GalleryDB.addPhotos(picked);
@@ -230,6 +231,11 @@
   }
 
   function bindGallery() {
+    if ($('gallerySaveToken')) $('gallerySaveToken').addEventListener('click', () => {
+      GalleryDB.setToken($('galleryToken').value);
+      $('galleryToken').value = '';
+      showToast(GalleryDB.hasToken() ? 'GitHub Token 已保存（仅本次会话）' : 'GitHub Token 已清空');
+    });
     if ($('galleryChoose')) $('galleryChoose').addEventListener('click', () => $('galleryFiles').click());
     if ($('galleryFiles')) $('galleryFiles').addEventListener('change', () => {
       const picked = Array.from($('galleryFiles').files || []);
@@ -238,17 +244,23 @@
     });
     if ($('galleryRefresh')) $('galleryRefresh').addEventListener('click', loadGallery);
     if ($('galleryClear')) $('galleryClear').addEventListener('click', async () => {
+      if (!GalleryDB.hasToken()) { showToast('请先保存 GitHub Token'); return; }
       if (!confirm('确定清空全部图片？此操作不可恢复。')) return;
-      await GalleryDB.clearPhotos();
-      await loadGallery();
-      showToast('已清空全部图片');
+      try {
+        await GalleryDB.clearPhotos();
+        await loadGallery();
+        showToast('已清空全部图片');
+      } catch (err) { showToast('清空失败：' + (err && err.message ? err.message : JSON.stringify(err))); }
     });
     if ($('galleryGrid')) $('galleryGrid').addEventListener('click', async e => {
       const btn = e.target.closest('[data-gdel]');
       if (!btn) return;
-      await GalleryDB.deletePhoto(decodeURIComponent(btn.dataset.gdel));
-      await loadGallery();
-      showToast('已删除 1 张图片');
+      if (!GalleryDB.hasToken()) { showToast('请先保存 GitHub Token'); return; }
+      try {
+        await GalleryDB.deletePhoto(decodeURIComponent(btn.dataset.gdel));
+        await loadGallery();
+        showToast('已删除 1 张图片');
+      } catch (err) { showToast('删除失败：' + (err && err.message ? err.message : JSON.stringify(err))); }
     });
   }
 
