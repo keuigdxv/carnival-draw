@@ -2,8 +2,8 @@
 (function (global) {
   'use strict';
 
-  const EVENTS_KEY = 'carnival.draw.events.v2';
-  const RECORDS_KEY = 'carnival.draw.records.v2';
+  const EVENTS_KEY = 'carnival.draw.events.v3';
+  const RECORDS_KEY = 'carnival.draw.records.v3';
 
   /* 预置比赛项目：新设备打开时自动出现，和原云端版本一致 */
   const DEFAULT_EVENTS = [
@@ -17,12 +17,44 @@
 
   /* 预置抽签记录：按之前截图中的队伍顺序还原（签号从上到下 1-16） */
   const PRESET_TEAMS = {
-    ev_basketball_men: ['朝气队','草飞','横不愣梗','野马队','出汗队','壮马队','八桂青年','亚洲勇士','川渝暴龙队','广西狼兵','草根队','磐石队','针锋相对','雄峰','BC队','门当户队'],
+    ev_basketball_men: ['八桂青年','亚洲勇士','朝气队','草飞','横不愣梗','野马队','出汗队','壮马队','草根队','磐石队','川渝暴龙队','广西狼兵','针锋相对','雄峰','BC队','门当户队'],
     ev_tabletennis: ['魔灵灵魂队','旅游团队','打不中队','你说的队','接不住就…','致远队','海底小纵队','呱呱奶娃队','莱狗混分队','南北战队','先抢联队','上海少妇队','搓不转队','左右乒乓','她说的队','什么队'],
     ev_badminton_men: ['崔尧','梁奕邦','黄献洲','黄海优','李云飞','韦维','陈家城','米昭仁','莫慎学','梁昌辉','谭礼政','李廖飞翔','陆泽番','黄智佳','韦宫宏','黄胜胜'],
     ev_badminton_women: ['李心艳','唐菲','何美连','','钟文霜','陈颖','罗佳媛','黄韦珊','吴思炫','','陆柳杉','凌子夕','王冬兰','梁慧贞','邓荷','梁彬'],
     ev_pickleball: ['不知道队','带飞队','第一梯队','咸鱼有梦','运训队','双子星','登峰对','双鱼队']
   };
+
+  const FIXED_TEAMS = {
+    ev_tabletennis: PRESET_TEAMS.ev_tabletennis.slice(),
+    ev_badminton_men: PRESET_TEAMS.ev_badminton_men.slice()
+  };
+
+  function looksLikeTeamName(value) {
+    return /队|团|组|班|联|会|战队|小队/.test(String(value || ''));
+  }
+  function nameMatchesEvent(eventId, value) {
+    const name = String(value || '').trim();
+    if (!name) return false;
+    if (eventId === 'ev_tabletennis') return looksLikeTeamName(name);
+    if (eventId === 'ev_badminton_men') return !looksLikeTeamName(name) && name.length <= 8;
+    return true;
+  }
+  function normalizeRecords(rows) {
+    if (!Array.isArray(rows)) return [];
+    const used = {};
+    return rows.map(function (row) {
+      const copy = Object.assign({}, row);
+      const id = String(copy.event_id || '');
+      const fixed = FIXED_TEAMS[id];
+      if (!fixed || nameMatchesEvent(id, copy.team_name)) return copy;
+      const no = Number(copy.draw_no) || 0;
+      let index = no >= 1 && no <= fixed.length ? no - 1 : (used[id] || 0);
+      used[id] = index + 1;
+      if (index >= fixed.length) index = index % fixed.length;
+      copy.team_name = fixed[index];
+      return copy;
+    });
+  }
   function makePresetRecords() {
     const rows = [];
     Object.keys(PRESET_TEAMS).forEach(function (evId) {
@@ -40,8 +72,8 @@
       const data = JSON.parse(raw || '[]') || [];
       if (key === EVENTS_KEY && (!Array.isArray(data) || data.length === 0)) return DEFAULT_EVENTS.slice();
       if (key === RECORDS_KEY) {
-        const rows = Array.isArray(data) ? data.slice() : [];
-        const presets = makePresetRecords();
+        const rows = normalizeRecords(Array.isArray(data) ? data.slice() : []);
+        const presets = normalizeRecords(makePresetRecords());
         /* 某项目一条记录都没有时，自动补上预置队伍（避免旧缓存导致空比拼图） */
         Object.keys(PRESET_TEAMS).forEach(function (evId) {
           const exists = rows.some(function (r) { return String(r.event_id) === String(evId); });
@@ -52,12 +84,13 @@
       return Array.isArray(data) ? data : [];
     } catch (e) {
       if (key === EVENTS_KEY) return DEFAULT_EVENTS.slice();
-      if (key === RECORDS_KEY) return makePresetRecords();
+      if (key === RECORDS_KEY) return normalizeRecords(makePresetRecords());
       return [];
     }
   }
   function write(key, value) {
-    localStorage.setItem(key, JSON.stringify(value || []));
+    const payload = key === RECORDS_KEY ? normalizeRecords(value || []) : (value || []);
+    localStorage.setItem(key, JSON.stringify(payload));
   }
   function uid() {
     return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
