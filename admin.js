@@ -181,6 +181,75 @@
     $('gate').hidden = true;
     $('adminPanel').hidden = false;
     await loadAll();
+    await loadGallery();
+  }
+
+  function gallerySize(n) {
+    const size = Number(n) || 0;
+    if (size < 1024) return size + ' B';
+    if (size < 1048576) return (size / 1024).toFixed(1) + ' KB';
+    return (size / 1048576).toFixed(2) + ' MB';
+  }
+
+  async function loadGallery() {
+    const box = $('galleryGrid');
+    const tip = $('galleryTip');
+    if (!box || !tip) return;
+    if (typeof GalleryDB === 'undefined') {
+      box.innerHTML = '';
+      tip.textContent = '图片组件未加载，请刷新页面重试';
+      return;
+    }
+    try {
+      const photos = await GalleryDB.getAllPhotos();
+      box.innerHTML = photos.map(p => `
+        <div style="position:relative;border:1px solid #e3eaf2;border-radius:10px;overflow:hidden;background:#f8fafc;aspect-ratio:1">
+          <img src="${escapeHTML(p.url)}" alt="${escapeHTML(p.name || '赛事图片')}" style="width:100%;height:100%;object-fit:cover;display:block">
+          <button type="button" data-gdel="${encodeURIComponent(p.id)}" title="删除" style="position:absolute;top:5px;right:5px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(17,24,39,.72);color:#fff;font-size:16px;line-height:1;cursor:pointer">×</button>
+          <div style="position:absolute;left:0;right:0;bottom:0;padding:12px 6px 5px;color:#fff;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:linear-gradient(transparent,rgba(0,0,0,.68))">${escapeHTML(p.name || '未命名')}${p.size ? ' · ' + gallerySize(p.size) : ''}</div>
+        </div>`).join('') || '<p class="rule" style="grid-column:1/-1">暂无图片，点击“选择图片上传”添加。</p>';
+      tip.textContent = `共 ${photos.length} 张图片`;
+    } catch (err) {
+      box.innerHTML = '';
+      tip.textContent = '图片列表读取失败：' + (err && err.message ? err.message : JSON.stringify(err));
+    }
+  }
+
+  async function addGalleryFiles(files) {
+    const picked = Array.from(files || []).filter(f => f && f.size > 0);
+    if (!picked.length) return;
+    if (typeof GalleryDB === 'undefined') { showToast('图片组件未加载'); return; }
+    showToast('正在上传原图…');
+    try {
+      const n = await GalleryDB.addPhotos(picked);
+      await loadGallery();
+      showToast(`已上传 ${n} 张原图`);
+    } catch (err) {
+      showToast('上传失败：' + (err && err.message ? err.message : JSON.stringify(err)));
+    }
+  }
+
+  function bindGallery() {
+    if ($('galleryChoose')) $('galleryChoose').addEventListener('click', () => $('galleryFiles').click());
+    if ($('galleryFiles')) $('galleryFiles').addEventListener('change', () => {
+      const picked = Array.from($('galleryFiles').files || []);
+      $('galleryFiles').value = '';
+      addGalleryFiles(picked);
+    });
+    if ($('galleryRefresh')) $('galleryRefresh').addEventListener('click', loadGallery);
+    if ($('galleryClear')) $('galleryClear').addEventListener('click', async () => {
+      if (!confirm('确定清空全部图片？此操作不可恢复。')) return;
+      await GalleryDB.clearPhotos();
+      await loadGallery();
+      showToast('已清空全部图片');
+    });
+    if ($('galleryGrid')) $('galleryGrid').addEventListener('click', async e => {
+      const btn = e.target.closest('[data-gdel]');
+      if (!btn) return;
+      await GalleryDB.deletePhoto(decodeURIComponent(btn.dataset.gdel));
+      await loadGallery();
+      showToast('已删除 1 张图片');
+    });
   }
 
   function bind() {
@@ -204,6 +273,7 @@
       if (!row) return;
       if (e.target.classList.contains('team-save')) await saveTeamRow(row);
     });
+    bindGallery();
   }
 
   bind();
