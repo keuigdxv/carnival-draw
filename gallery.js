@@ -12,10 +12,24 @@
   const IMAGE_RE = /\.(png|jpe?g|gif|webp|bmp|svg)$/i;
 
   function token() {
-    try { return (sessionStorage.getItem(TOKEN_KEY) || '').trim(); } catch (e) { return ''; }
+    try {
+      const saved = localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || '';
+      return saved.trim();
+    } catch (e) { return ''; }
   }
   function setToken(value) {
-    try { sessionStorage.setItem(TOKEN_KEY, String(value || '').trim()); } catch (e) {}
+    const t = String(value || '').trim();
+    try {
+      if (t) {
+        localStorage.setItem(TOKEN_KEY, t);
+        sessionStorage.removeItem(TOKEN_KEY);
+      } else {
+        localStorage.removeItem(TOKEN_KEY);
+        sessionStorage.removeItem(TOKEN_KEY);
+      }
+    } catch (e) {
+      try { sessionStorage.setItem(TOKEN_KEY, t); } catch (e2) {}
+    }
   }
   function hasToken() { return !!token(); }
 
