@@ -2,8 +2,8 @@
 (function (global) {
   'use strict';
 
-  const EVENTS_KEY = 'carnival.draw.events.v1';
-  const RECORDS_KEY = 'carnival.draw.records.v1';
+  const EVENTS_KEY = 'carnival.draw.events.v2';
+  const RECORDS_KEY = 'carnival.draw.records.v2';
 
   /* 预置比赛项目：新设备打开时自动出现，和原云端版本一致 */
   const DEFAULT_EVENTS = [
