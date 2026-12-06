@@ -1,11 +1,11 @@
-/* 云端图片仓库：CloudBase PG Storage 存原图 + PG 表存清单
-   原图直传不压缩、所有人可见、实时同步；绕开浏览器端 storage.list() 不可用的问题 */
+/* 云端图片仓库：CloudBase Storage 存原图 + manifest.json 存清单
+   原图直传不压缩、所有人可见；不依赖数据库，避免 DATABASE_RESOURCE_ISOLATED */
 (function (global) {
   const ENV = 'dizzy-leopard-d2gpkr3x787fb1c37';
   const KEY = 'eyJhbGciOiJSUzI1NiIsImtpZCI6ImU3MDI4YmY5LTU1NTUtNDk1My04MThjLTA3ODQyMWU3MmU5NCJ9.eyJpc3MiOiJodHRwczovL2Rpenp5LWxlb3BhcmQtZDJncGtyM3g3ODdmYjFjMzcuYXAtc2hhbmdoYWkudGNiLWFwaS50ZW5jZW50Y2xvdWRhcGkuY29tIiwic3ViIjoiYW5vbiIsImF1ZCI6ImRpenp5LWxlb3BhcmQtZDJncGtyM3g3ODdmYjFjMzciLCJleHAiOjQwOTk2MzYzMzAsImlhdCI6MTc5NTk1MzEzMCwibm9uY2UiOiJZU1hid0FiVVN2LVU5Y3dEcUZsYXl3IiwiYXRfaGFzaCI6IllTWGJ3QWJVU3YtVTljd0RxRmxheXciLCJuYW1lIjoiQW5vbnltb3VzIiwic2NvcGUiOiJhbm9ueW1vdXMiLCJwcm9qZWN0X2lkIjoiZGl6enktbGVvcGFyZC1kMmdwa3IzeDc4N2ZiMWMzNyIsIm1ldGEiOnsicGxhdGZvcm0iOiJQdWJsaXNoYWJsZUtleSJ9LCJyb2xlIjoiYW5vbiIsImlzX2Fub255bW91cyI6dHJ1ZSwiYXBwX21ldGFkYXRhIjp7InByb3ZpZGVyIjoiYW5vbnltb3VzIiwicHJvdmlkZXJzIjpbImFub255bW91cyJdfSwidXNlcl9tZXRhZGF0YSI6eyJuYW1lIjoiQW5vbnltb3VzIn0sInVzZXJfdHlwZSI6IiIsImNsaWVudF90eXBlIjoiY2xpZW50X3VzZXIiLCJpc19zeXN0ZW1fYWRtaW4iOmZhbHNlfQ.ZE8tmKhbpXXAwoybrWHV1i7p7LfwPZhhWpijrCjzlViBRlH95ipPxpK-Q-IYeR8DF5O0iuSNc3YTGx2SdzY4ROLxqolwrcsoaazYGJW3_AZlMOmQsGhudnMaXJnp_gwW5eKrQUvrErbqVQeVqPONUGbm-cWxx7VJtFtP6JwLPI3O7Um_KOA7K6YmO6si05z4sbfH3RsN-uFsnFBnAnbd9f5L20gmHlUBhi0CY-YEodY0evN99i0emyFdO9QZRufMnS90BypyGPXOE556sXdaD9K_KcKQdifzv09AjCPoaBnBoYhrJibd1mWfXirAFynXGtQLDBQx2JSZexS9uU48yg';
   const CDN = 'https://dizzy-leopard-d2gpkr3x787fb1c37.storage.tcloudbase.com/';
   const PREFIX = 'gallery/';
-  const TABLE = 'gallery_photos';
+  const MANIFEST_KEY = PREFIX + 'manifest.json';
   const SDK_URLS = ['cloudbase.sdk.js', 'https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js'];
 
   let app = null, bucket = null;
@@ -42,29 +42,47 @@
   function publicUrl(key) {
     return CDN + key.split('/').map(encodeURIComponent).join('/');
   }
-  function checkDb(res) {
-    if (res && res.error) throw new Error(res.error.message || JSON.stringify(res.error));
-    return res && res.data ? res.data : [];
+  function manifestUrl() {
+    return CDN + 'gallery/manifest.json?t=' + Date.now();
+  }
+
+  async function readManifest() {
+    try {
+      const res = await fetch(manifestUrl(), { cache: 'no-store' });
+      if (!res.ok) return [];
+      const data = await res.json();
+      return Array.isArray(data) ? data : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  async function writeManifest(rows) {
+    await ensure();
+    try { unwrap(await bucket.remove([MANIFEST_KEY])); } catch (e) {}
+    const blob = new Blob([JSON.stringify(rows, null, 2)], { type: 'application/json' });
+    unwrap(await bucket.upload(MANIFEST_KEY, blob, { contentType: 'application/json' }));
   }
 
   async function addPhotos(files) {
     await ensure();
     const list = Array.from(files || []).filter(f => f && f.size > 0);
+    if (!list.length) return 0;
+    const rows = await readManifest();
     let n = 0;
     for (const file of list) {
       const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8) || 'jpg';
-      const key = PREFIX + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+      const key = PREFIX + Date.now() + '-' + n + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
       unwrap(await bucket.upload(key, file, { contentType: file.type || ('image/' + (ext === 'jpg' ? 'jpeg' : ext)), upsert: false }));
-      const ins = await app.rdb().from(TABLE).insert({ key, name: file.name || '', size: file.size || 0 });
-      checkDb(ins);
+      rows.unshift({ key, name: file.name || '', size: file.size || 0, created_at: Date.now() });
       n++;
     }
+    await writeManifest(rows);
     return n;
   }
 
   async function getAllPhotos() {
-    await ensure();
-    const rows = checkDb(await app.rdb().from(TABLE).select('*').order('id', { ascending: false }));
+    const rows = await readManifest();
     return rows.map(r => ({
       id: r.key,
       name: r.name || r.key.split('/').pop() || '',
@@ -77,11 +95,16 @@
   async function deletePhoto(key) {
     await ensure();
     try { unwrap(await bucket.remove([key])); } catch (e) {}
-    checkDb(await app.rdb().from(TABLE).delete().eq('key', key));
+    const rows = (await readManifest()).filter(r => r.key !== key);
+    await writeManifest(rows);
   }
   async function clearPhotos() {
-    const all = await getAllPhotos();
-    for (const p of all) await deletePhoto(p.id);
+    await ensure();
+    const rows = await readManifest();
+    for (const r of rows) {
+      try { unwrap(await bucket.remove([r.key])); } catch (e) {}
+    }
+    await writeManifest([]);
   }
   async function countPhotos() { return (await getAllPhotos()).length; }
 
