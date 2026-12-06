@@ -3,8 +3,8 @@
   'use strict';
 
   const $ = id => document.getElementById(id);
-  const SESSION_KEY = 'carnival.draw.session.v2';
-  const USER_KEY = 'carnival.draw.user.v2';
+  const SESSION_KEY = 'carnival.draw.session.v3';
+  const USER_KEY = 'carnival.draw.user.v3';
   const ADMIN_VIEW_CODE = '20261130';
   const STATUS_GATE_KEY = 'carnival.draw.status.v1';
   const SPORT_MAP = {
@@ -302,7 +302,7 @@
     const byId = SPORT_MAP[ev.id];
     const byName = (typeof DrawSync !== 'undefined' && DrawSync.mapEventName)
       ? DrawSync.mapEventName(ev.name) : null;
-    const map = byId || byName;
+    const map = byName || byId;
     if (map) {
       /* 与赛程页同步：把抽签队伍写入同一份 BRACKET_DATA，再渲染同一张比拼图 */
       if (typeof DrawSync !== 'undefined' && DrawSync.sync) {
