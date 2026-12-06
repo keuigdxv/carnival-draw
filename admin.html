@@ -79,12 +79,16 @@
 
       <div class="draw-card">
         <h2>赛事图片墙（管理员上传）</h2>
-        <p class="rule">图片以原图上传到云端，上传后所有人打开赛程页都能看到。支持多选与删除。</p>
+        <p class="rule">图片原图上传到 GitHub 仓库 gallery/ 目录，上传后所有人打开赛程页都能看到。支持多选与删除。</p>
+        <div class="action-row">
+          <input type="password" id="galleryToken" class="form-control" placeholder="GitHub Token（仅本次会话使用，需 public_repo 权限）" style="flex:1;min-width:220px">
+          <button class="btn ghost" id="gallerySaveToken" type="button">保存 Token</button>
+        </div>
         <div class="action-row">
           <input type="file" id="galleryFiles" accept="image/*" multiple style="display:none">
           <button class="btn primary" id="galleryChoose" type="button">选择图片上传</button>
           <button class="btn ghost" id="galleryRefresh" type="button">刷新列表</button>
-          <a class="btn ghost" href="https://dizzy-leopard-d2gpkr3x787fb1c37-1544195461.tcloudbaseapp.com/upload.html?v=20261206h" target="_blank" rel="noopener">打开独立上传页</a>
+          <a class="btn ghost" href="upload.html?v=18" target="_blank" rel="noopener">打开独立上传页</a>
           <button class="btn danger" id="galleryClear" type="button">清空全部图片</button>
         </div>
         <div id="galleryGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:12px"></div>
@@ -106,10 +110,10 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="cloudbase.sdk.js?v=17"></script>
-<script src="gallery.js?v=17"></script>
-<script src="cloud.js?v=17"></script>
-<script src="admin.js?v=17"></script>
+<script src="cloudbase.sdk.js?v=18"></script>
+<script src="gallery.js?v=18"></script>
+<script src="cloud.js?v=18"></script>
+<script src="admin.js?v=18"></script>
 <script>
 (function () {
   const $ = id => document.getElementById(id);
