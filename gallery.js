@@ -62,7 +62,13 @@
   function photoUrl(name) { return BASE + encodeURIComponent(name); }
 
   async function getAllPhotos() {
-    const data = await request('/' + DIR + '?ref=' + BRANCH);
+    let data;
+    try {
+      data = await request('/' + DIR + '?ref=' + BRANCH);
+    } catch (err) {
+      if (String(err && err.message || '').indexOf('404') >= 0) return [];
+      throw err;
+    }
     if (!Array.isArray(data)) return [];
     return data
       .filter(function (f) { return f.type === 'file' && IMAGE_RE.test(f.name || ''); })
