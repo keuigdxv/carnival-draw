@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>图片上传初始化</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;background:#eef2f6;color:#101a26;margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px;box-sizing:border-box}
+.card{max-width:420px;width:100%;background:#fff;border:1px solid #e3eaf2;border-radius:18px;padding:30px 24px;text-align:center;box-shadow:0 12px 40px rgba(14,124,127,.12)}
+h1{font-size:20px;color:#0e7c7f;margin:0 0 12px}
+p{font-size:14px;color:#64748b;line-height:1.7;margin:8px 0}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>正在保存上传设置</h1>
+  <p id="msg">请稍候…</p>
+</div>
+<script src="gallery.js?v=20"></script>
+<script>
+(function () {
+  var msg = document.getElementById('msg');
+  try {
+    var t = (location.hash || '').replace(/^#/, '').trim();
+    if (t) GalleryDB.setToken(t);
+    history.replaceState(null, '', location.pathname);
+    msg.textContent = GalleryDB.hasToken() ? '设置完成，正在打开上传页…' : '未检测到 Token，正在打开上传页…';
+    setTimeout(function () { location.replace('upload4.html?v=21'); }, 700);
+  } catch (e) {
+    msg.textContent = '设置失败：' + (e && e.message ? e.message : JSON.stringify(e));
+  }
+})();
+</script>
+</body>
+</html>
