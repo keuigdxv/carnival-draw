@@ -3,8 +3,8 @@
   'use strict';
 
   const $ = id => document.getElementById(id);
-  const SESSION_KEY = 'carnival.draw.session.v1';
-  const USER_KEY = 'carnival.draw.user.v1';
+  const SESSION_KEY = 'carnival.draw.session.v2';
+  const USER_KEY = 'carnival.draw.user.v2';
   const ADMIN_VIEW_CODE = '20261130';
   const STATUS_GATE_KEY = 'carnival.draw.status.v1';
   const SPORT_MAP = {
