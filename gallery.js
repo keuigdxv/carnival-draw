@@ -48,6 +48,7 @@
     const opts = Object.assign({}, options || {});
     opts.headers = Object.assign(makeHeaders(!!opts.auth), opts.headers || {});
     delete opts.auth;
+    opts.cache = 'no-store';
     const res = await fetch(API + path, opts);
     if (!res.ok) {
       let message = '';
@@ -78,7 +79,7 @@
   async function getAllPhotos() {
     let data;
     try {
-      data = await request('/' + DIR + '?ref=' + BRANCH);
+      data = await request('/' + DIR + '?ref=' + BRANCH + '&t=' + Date.now());
     } catch (err) {
       if (String(err && err.message || '').indexOf('404') >= 0) return [];
       throw err;
@@ -121,7 +122,7 @@
     const name = String(key || '').split('/').pop();
     if (!name) return;
     const path = '/' + DIR + '/' + encodeURIComponent(name);
-    const info = await request(path + '?ref=' + BRANCH);
+    const info = await request(path + '?ref=' + BRANCH + '&t=' + Date.now());
     await request(path, {
       method: 'DELETE',
       auth: true,
