@@ -17,7 +17,7 @@ p{font-size:14px;color:#64748b;line-height:1.7;margin:8px 0}
   <h1>正在保存上传设置</h1>
   <p id="msg">请稍候…</p>
 </div>
-<script src="gallery.js?v=20"></script>
+<script src="gallery.js?v=23"></script>
 <script>
 (function () {
   var msg = document.getElementById('msg');
@@ -26,7 +26,7 @@ p{font-size:14px;color:#64748b;line-height:1.7;margin:8px 0}
     if (t) GalleryDB.setToken(t);
     history.replaceState(null, '', location.pathname);
     msg.textContent = GalleryDB.hasToken() ? '设置完成，正在打开上传页…' : '未检测到 Token，正在打开上传页…';
-    setTimeout(function () { location.replace('upload5.html?v=22'); }, 700);
+    setTimeout(function () { location.replace('upload6.html?v=23'); }, 700);
   } catch (e) {
     msg.textContent = '设置失败：' + (e && e.message ? e.message : JSON.stringify(e));
   }
