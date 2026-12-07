@@ -219,7 +219,7 @@
     const picked = Array.from(files || []).filter(f => f && f.size > 0);
     if (!picked.length) return;
     if (typeof GalleryDB === 'undefined') { showToast('图片组件未加载'); return; }
-    if (!GalleryDB.hasToken()) { showToast('请先保存 GitHub Token'); return; }
+    if (!GalleryDB.hasToken()) { showToast('上传设置已失效，请重新打开设置链接'); return; }
     showToast('正在上传原图…');
     try {
       const n = await GalleryDB.addPhotos(picked);
@@ -231,11 +231,6 @@
   }
 
   function bindGallery() {
-    if ($('gallerySaveToken')) $('gallerySaveToken').addEventListener('click', () => {
-      GalleryDB.setToken($('galleryToken').value);
-      $('galleryToken').value = '';
-      showToast(GalleryDB.hasToken() ? 'GitHub Token 已保存（仅本次会话）' : 'GitHub Token 已清空');
-    });
     if ($('galleryChoose')) $('galleryChoose').addEventListener('click', () => $('galleryFiles').click());
     if ($('galleryFiles')) $('galleryFiles').addEventListener('change', () => {
       const picked = Array.from($('galleryFiles').files || []);
@@ -244,7 +239,7 @@
     });
     if ($('galleryRefresh')) $('galleryRefresh').addEventListener('click', loadGallery);
     if ($('galleryClear')) $('galleryClear').addEventListener('click', async () => {
-      if (!GalleryDB.hasToken()) { showToast('请先保存 GitHub Token'); return; }
+      if (!GalleryDB.hasToken()) { showToast('上传设置已失效，请重新打开设置链接'); return; }
       if (!confirm('确定清空全部图片？此操作不可恢复。')) return;
       try {
         await GalleryDB.clearPhotos();
@@ -255,7 +250,7 @@
     if ($('galleryGrid')) $('galleryGrid').addEventListener('click', async e => {
       const btn = e.target.closest('[data-gdel]');
       if (!btn) return;
-      if (!GalleryDB.hasToken()) { showToast('请先保存 GitHub Token'); return; }
+      if (!GalleryDB.hasToken()) { showToast('上传设置已失效，请重新打开设置链接'); return; }
       try {
         await GalleryDB.deletePhoto(decodeURIComponent(btn.dataset.gdel));
         await loadGallery();
